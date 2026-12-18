@@ -7,15 +7,17 @@ author:
     affiliation: University of Bonn, Germany
   
 date: last-modified                            # "`r Sys.Date()`" for system date
-categories: [2026, univariable selection, prediction, biomarker, case study, pre-defined model]
+categories: [2026, univariable selection, prognostic factor study, biomarker, case study, pre-defined model]
 ---
 
 
-This example is based on the study of @tong2010gene. Previous work suggested that gene expression of peripheral myelin protein 22 (PMP22) differs between invasive and non-invasive breast cell lines. Tong et al. therefore investigated PMP22 as a prognostic factor in a retrospective multicentre study of patients with breast cancer. PMP22 gene expression were measured in primary breast tumors by real-time PCR. The aim was to assess its association with disease-free survival while accounting for established prognostic factors: tumour size, nodal status, tumour grade and oestrogen receptor status.
+This example is based on the study of @tong2010gene. Previous work suggested that gene expression of peripheral myelin protein 22 (PMP22) differs between invasive and non-invasive breast cell lines. Tong et al. therefore investigated PMP22 as a prognostic factor in a retrospective multicentre study of patients with breast cancer. 
+PMP22 gene expression was measured in primary breast tumours by real-time PCR.
+The aim was to assess its association with disease-free survival while accounting for established prognostic factors: tumour size, nodal status, tumour grade and oestrogen receptor status.
 
 The data are publicly available at <https://doi.org/10.5281/zenodo.19632791> [@pmp22data] and include a data dictionary.
 
-The original publication reports 249 patients. The publicly available dataset contains 248 observations and form the basis of this illustration.
+The original publication reports 249 patients. The publicly available dataset contains 248 observations and forms the basis of this illustration.
 
 We compare a prespecified multivariable model with an analysis using univariable selection to illustrate how screening variables individually can affect the assessment of a prognostic factor.
 
@@ -25,13 +27,13 @@ We compare a prespecified multivariable model with an analysis using univariable
 - @sec-uni: Analysis using univariable selection\
 - @sec-contrast: Comparison of the two approaches
 
-*All analyses use the same dataset. Differences in results reflect the analysis strategy rather than the data.*
+*All analyses use the same source dataset. Differences in results reflect the analysis strategy.*
 
 ------------------------------------------------------------------------
 
 # The pre-specified multivariable model {#sec-bpa}
 
-The adjustment variables are chosen using existing evidence about breast cancer prognosis. A multivariable model is specified a priori, including PMP22, tumour size, nodal status, tumour grade and oestrogen receptor status. A data-driven variable selection is not required. Following Tong et al., tumour size and tumour grade are entered as ordinal scores with values 1, 2 and 3, assuming equal changes in log hazard between successive categories.
+The adjustment variables are chosen using existing evidence about breast cancer prognosis. A multivariable model is specified a priori, including PMP22, tumour size, nodal status, tumour grade and oestrogen receptor status. Data-driven variable selection is not required. Following Tong et al., tumour size and tumour grade are entered as ordinal scores with values 1, 2 and 3, assuming equal changes in log hazard between successive categories.
 
 
 ## Data preparation
@@ -49,7 +51,8 @@ pacman::p_load(survival,
                dplyr,
                knitr, 
                Hmisc,
-               kableExtra)
+               kableExtra,
+               sessioninfo)
 
 knitr::opts_chunk$set(fig.align = "center")
 
@@ -75,7 +78,7 @@ The data are then read and prepared for analysis. The first 6 observations are p
 #| label: reading-data
 
 # read and prepare the data
-pmpdata <- read.csv2("data/data_pmp22.csv", sep=",")
+pmpdata <- read.csv("data/data_pmp22.csv")
 pmpdata$X <- NULL   # drop the row-index column
 
 pmpdata$PMP22_f <- factor(pmpdata$PMP22, labels = c("<= Median", "> Median"))
@@ -91,7 +94,8 @@ label(pmpdata$ER_f)    <- "Estrogen receptor (ER_f)"
 label(pmpdata$PMP22_f) <- "PMP22 (PMP22_f)"
 
 # a data set with complete cases
-pmpdata_complete <- pmpdata[complete.cases(pmpdata),]
+pmpdata_complete <- pmpdata[
+  complete.cases(pmpdata[, c("PMP22", "pT", "pN", "G", "ER", "days", "rezs")]), ]
 
 head(pmpdata)
 
@@ -100,9 +104,7 @@ head(pmpdata)
 ::: callout-tip
 ## Additional information
 
-For simplicity, a complete-case analysis is performed here. In a potential best practice analysis multiple imputation might be more appropriate.
-
-For this illustration, the multivariable analysis is restricted to the 208 patients with observed values for all five variables. In a substantive analysis, the handling of missing data should be justified, as complete-case analysis can lose information and introduce bias. Multiple imputation may be an appropriate alternative under a plausible missing-at-random assumption.
+For this illustration, a complete-case analysis is performed here and the multivariable analysis is restricted to the 208 patients with observed values for all five variables. In a substantive analysis, the handling of missing data should be justified, as complete-case analysis can lose information and introduce bias. Multiple imputation may be an appropriate alternative under a plausible missing-at-random assumption.
 :::
 
 ## Data dictionary
@@ -111,8 +113,8 @@ The analysis-ready data set (`pmpdata`) contains the following variables:
 
 ### Outcome
 
-- `days`: Follow-up time (in days) from diagnosis to recurrence, tumour-related death, or end of follow-up, whichever occurred first\
-- `rezs`: Event indicator (1 = recurrence or death; 0 = censored or cancer-unrelated death)
+- `days`: Time in days from diagnosis to recurrence, distant metastasis or censoring, whichever occurred first.\
+- `rezs`: Event indicator (1 = recurrence or distant metastasis; 0 = censored).
 
 ### Predictors
 
@@ -276,7 +278,7 @@ kable(full_mod_tab,
 
 Hazard ratios compare high versus low PMP22 expression, node-positive versus node-negative status, and ER-positive versus ER-negative status. For tumour size and tumour grade, hazard ratios refer to a one-category increase.
 
-**The results of the model can be interpreted as:** After adjustment for known clinical predictors (tumour size, tumour grade, ER status, and nodal status), higher PMP22 expression is associated with an increased hazard of recurrence (HR 1.77, 95% CI 1.09 to 2.87; p = 0.020).
+**The results of the model can be interpreted as:** After adjustment for known clinical predictors (tumour size, tumour grade, ER status, and nodal status), higher PMP22 expression is associated with an increased hazard of recurrence or distant metastasis (HR 1.77, 95% CI 1.09 to 2.87; p = 0.020).
 
 (The corresponding adjusted associations are reported in Table 3 of @tong2010gene.)
 
@@ -284,7 +286,8 @@ Hazard ratios compare high versus low PMP22 expression, node-positive versus nod
 
 # Analysis using univariable selection {#sec-uni}
 
-*This workflow reflects a common but problematic practice: each predictor is tested separately, and retains only variables meeting a significance threshold for the multivariable model.*
+*This workflow fits a separate univariable model for each candidate variable and retains only variables meeting a significance threshold for the multivariable model.*
+
 
 ## Univariable screening
 
@@ -304,15 +307,6 @@ uni_fits <- lapply(vars, function(v) {
 names(uni_fits) <- vars
 
 uni_tab <- do.call(rbind, lapply(uni_fits, extract_cox))
-
-uni_display <- uni_tab %>%
-  transmute(
-    Variable = variable,
-    n = n,
-    Events = events,
-    HR = round(HR, 2),
-    `p-value` = format.pval(p, digits = 3, eps = 0.001)
-  )
 
 uni_display <- uni_tab %>%
   transmute(
@@ -382,7 +376,7 @@ summary(fit_uni_full)
 
 ```
 
-Because PMP22 was excluded at screening, this approach provides no estimate of its association with disease-free survival after adjustment for the other variables. Exclusion is the demonstrated consequence. It does not establish a lack of prognostic relevance.
+Because PMP22 was excluded at screening, this approach provides no estimate of its association with disease-free survival after adjustment for the other variables. This exclusion does not establish a lack of prognostic relevance.
 
 A tabular presentation in a publication could have the following form. (In practice, the sample sizes and number of events used in the different models are typically not shown.)
 
@@ -431,7 +425,7 @@ kable(uni_multi_tab, row.names = FALSE,
 
 ::: {.callout-tip collapse="true" title="Additional information: interpretation after selection"}
 
-Estimates from a model derived via variable selection are typically reported as if the selected variables had been pre-specified. However, the usual standard errors, confidence intervals and p-values do not account for the selection process and are therefore biased, i.e., typically they are too optimistic. Confidence intervals may consequently have lower than nominal coverage, and p-values can be misleading. Selection can also distort coefficient estimates. In practice, this limitation is often not acknowledged and the application of univariable screening is sometimes not reported.
+Estimates from a model derived via variable selection are typically reported as if the selected variables had been pre-specified. However, the usual standard errors, confidence intervals and p-values do not account for the selection process. Confidence intervals may consequently have lower than nominal coverage, and p-values can be misleading. Selection can also distort coefficient estimates. In practice, this limitation is often not acknowledged and the application of univariable screening is sometimes not reported.
 
 :::
 

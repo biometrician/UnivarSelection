@@ -45,7 +45,8 @@ pacman::p_load(dplyr,
                Hmisc,
                knitr,
                kableExtra,
-               abe)
+               abe,
+               sessioninfo)
 
 knitr::opts_chunk$set(fig.align = "center")
 

@@ -31,4 +31,4 @@ For educational purposes only. The authors accept no liability for use of result
 
 ## Version {.unnumbered}
 
-Version 0.1 — [RELEASE September 2026]
+Version 0.2 — [RELEASE December 2026]
