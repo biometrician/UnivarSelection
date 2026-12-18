@@ -1,5 +1,5 @@
 ---
-title: "Identifying biomarkers for cancer prognosis"
+title: "PMP22 as a prognostic factor in breast cancer"
 author:
   - name: Daniela Dunkler, Theresa Ullmann and Georg Heinze
     affiliation: Medical University of Vienna, Austria
@@ -11,17 +11,19 @@ categories: [2026, univariable selection, prediction, biomarker, case study, pre
 ---
 
 
-This example is based on the study of @tong2010gene. Previous work suggested that gene expression of peripheral myelin protein 22 (PMP22) differs between invasive and non-invasive breast cell lines. Therefore, Tong et al. investigated its prognostic relevance in breast cancer using a retrospective multicentre study. PMP22 gene expression and clinical variables were measured in primary breast tumors by real-time PCR. The aim was to evaluate the association between PMP22 and prognosis while accounting for established clinical predictors: nodal status, estrogen receptor status, tumour size, and tumour grade. The modelling objective was *prediction*.
+This example is based on the study of @tong2010gene. Previous work suggested that gene expression of peripheral myelin protein 22 (PMP22) differs between invasive and non-invasive breast cell lines. Tong et al. therefore investigated PMP22 as a prognostic factor in a retrospective multicentre study of patients with breast cancer. PMP22 gene expression were measured in primary breast tumors by real-time PCR. The aim was to assess its association with disease-free survival while accounting for established prognostic factors: tumour size, nodal status, tumour grade and oestrogen receptor status.
 
-The PMP22 data are publicly available at <https://doi.org/10.5281/zenodo.19632791> [@pmp22data] and include a data dictionary.
+The data are publicly available at <https://doi.org/10.5281/zenodo.19632791> [@pmp22data] and include a data dictionary.
 
-The original publication reports 249 patients. However, the publicly available dataset contains 248 observations. Therefore, analyses are based on the available 248 patients.
+The original publication reports 249 patients. The publicly available dataset contains 248 observations and form the basis of this illustration.
+
+We compare a prespecified multivariable model with an analysis using univariable selection to illustrate how screening variables individually can affect the assessment of a prognostic factor.
 
 # Content of this analysis {.unnumbered}
 
-- @sec-bpa: Implementation of the pre-specified multivariable model\
-- @sec-uni: Implementation of an approach based on univariable selection\
-- @sec-contrast: Comparison of both approaches
+- @sec-bpa: Analysis of the pre-specified multivariable model\
+- @sec-uni: Analysis using univariable selection\
+- @sec-contrast: Comparison of the two approaches
 
 *All analyses use the same dataset. Differences in results reflect the analysis strategy rather than the data.*
 
@@ -29,17 +31,8 @@ The original publication reports 249 patients. However, the publicly available d
 
 # The pre-specified multivariable model {#sec-bpa}
 
-::: callout-tip
-## Additional information
+The adjustment variables are chosen using existing evidence about breast cancer prognosis. A multivariable model is specified a priori, including PMP22, tumour size, nodal status, tumour grade and oestrogen receptor status. A data-driven variable selection is not required. Following Tong et al., tumour size and tumour grade are entered as ordinal scores with values 1, 2 and 3, assuming equal changes in log hazard between successive categories.
 
-As the complete analysis following a best practice approach is beyond the scope of this web extra, only results from the original publication [@ullmann_2026] are reproduced here. However, readers interested in a statistical analysis plan outlining a possible best practice analysis are directed to the following resources, where
-
-1.  [the statistical analysis plan is written down](web_extra_w1_study1_SAP.html) and
-
-2.  [this statistical analysis plan is executed](web_extra_w1_study1_SAPwithAnalysis.html).
-:::
-
-Established prognostic factors for breast cancer are well known. Therefore, data-driven variable selection is not required. A multivariable model is specified a priori, including PMP22 and the established predictors tumour size, tumour grade, estrogen receptor status, and nodal status. Following Tong et al., tumour size and tumour grade are treated as ordinal quasi-continuous variables with values 1, 2, and 3.
 
 ## Data preparation
 
@@ -108,6 +101,8 @@ head(pmpdata)
 ## Additional information
 
 For simplicity, a complete-case analysis is performed here. In a potential best practice analysis multiple imputation might be more appropriate.
+
+For this illustration, the multivariable analysis is restricted to the 208 patients with observed values for all five variables. In a substantive analysis, the handling of missing data should be justified, as complete-case analysis can lose information and introduce bias. Multiple imputation may be an appropriate alternative under a plausible missing-at-random assumption.
 :::
 
 ## Data dictionary
@@ -116,13 +111,13 @@ The analysis-ready data set (`pmpdata`) contains the following variables:
 
 ### Outcome
 
-- `days`: Follow-up time (in days) from diagnosis to recurrence, death, or end of follow-up, whichever occurred first\
+- `days`: Follow-up time (in days) from diagnosis to recurrence, tumour-related death, or end of follow-up, whichever occurred first\
 - `rezs`: Event indicator (1 = recurrence or death; 0 = censored or cancer-unrelated death)
 
 ### Predictors
 
-- `PMP22`: Peripheral myelin protein 22 (0 = negative, 1 = positive)\
-- `pT`: Tumour size (1 = pT1 \<1 cm, 2 = pT2 2-5 cm, 3 = pT3 \>5 cm or pT4)\
+- `PMP22`: Peripheral myelin protein 22 dichotomised at the median (0 = at or below the median; 1 = above the median).\
+- `pT`: Tumour size (1 = pT1, 2 = pT2, 3 = pT3 or pT4)\
 - `pN`: Nodal status (0 = pN0, 1 = pN1)\
 - `G`: Tumour grade (1 = G1, 2 = G2, 3 = G3)\
 - `ER`: Estrogen receptor status (0 = negative, 1 = positive)
@@ -135,7 +130,7 @@ The complete-case dataset (`pmpdata_complete`) excludes observations with missin
 
 ```{r}
 #| label: baseline info
-#| tbl-cap: "Table 1: Baseline charateristics"
+#| tbl-cap: "Table 1: Baseline characteristics"
  
 table1( ~ PMP22_f + pN_f + ER_f + pT_f + G_f, data = pmpdata_complete)
 
@@ -186,7 +181,7 @@ ggplot(assoc_df, aes(Var1, Var2, fill = CramersV)) +
 
 ```
 
-The heatmap shows that the strongest pair-wise association is between PMP22 and ER.
+The heatmap shows that the strongest pairwise association is between PMP22 and ER. High PMP22 expression is more common in ER-positive tumours. The correlation between these two binary variables is approximately 0.39.
 
 ## Outcome summary
 
@@ -231,11 +226,14 @@ ggsurvplot(fit_km, data = pmpdata_complete, risk.table = TRUE, conf.int = TRUE,
 
 ## Main research question
 
-The objective is to estimate the association between PMP22 and disease-free survival while adjusting for established clinical predictors. A multivariable Cox model is specified a priori. No data-driven variable selection is applied.
+The objective is to estimate the association between PMP22 expression and disease-free survival after adjustment for established prognostic factors. A multivariable Cox model is specified a priori. No data-driven variable selection is applied.
 
 ::: {.callout-tip collapse="true" title="Additional information: model considerations"}
 
-In applied analyses, key assumptions of the Cox model should be assessed, including proportional hazards and potential multicollinearity. Pre-specified interactions may be considered where clinically justified. If the proportional hazards assumption is violated (e.g., for variable `ER`), time-varying effects can be incorporated, for example, by modelling an interaction of `ER` with log(`days`).
+In applied analyses, model checks should cover the proportional hazards assumption, potential multicollinearity and the coding of categorical variables. For categorical variables, dummy coding allows separate comparisons with a reference category. Ordered categories can instead be assigned scores (e.g., 1, 2 and 3), assuming the same hazard ratio for each one-category increase. This assumption should be assessed. Clinically motivated interactions may also be prespecified.
+
+Tong et al. reported a time-varying association for ER; allowing for this did not materially change conclusions about the other variables [@tong2010gene]. This illustration assumes constant hazard ratios to focus on the consequences of univariable selection.
+
 :::
 
 The pre-specified model is:
@@ -276,15 +274,17 @@ kable(full_mod_tab,
 
 ```
 
+Hazard ratios compare high versus low PMP22 expression, node-positive versus node-negative status, and ER-positive versus ER-negative status. For tumour size and tumour grade, hazard ratios refer to a one-category increase.
+
 **The results of the model can be interpreted as:** After adjustment for known clinical predictors (tumour size, tumour grade, ER status, and nodal status), higher PMP22 expression is associated with an increased hazard of recurrence (HR 1.77, 95% CI 1.09 to 2.87; p = 0.020).
 
-(In the original publication [@tong2010gene], this model is summarized on the right side of Table 3).
+(The corresponding adjusted associations are reported in Table 3 of @tong2010gene.)
 
 ------------------------------------------------------------------------
 
 # Analysis using univariable selection {#sec-uni}
 
-*This workflow reflects a common but problematic practice: each predictor is tested separately, and only statistically significant variables are retained for a final multivariable model.*
+*This workflow reflects a common but problematic practice: each predictor is tested separately, and retains only variables meeting a significance threshold for the multivariable model.*
 
 ## Univariable screening
 
@@ -357,7 +357,8 @@ cat("Dropped:",
 
 ```
 
-Only nodal status (`pN`) and estrogen receptor status (`ER`) are selected by univariable screening. **PMP22, the variable of primary interest, is excluded.** This occurs because univariable associations do not account for confounding. The effect of PMP22 (`PMP22`) is masked by its correlation with ER status (`ER`), which becomes apparent only after adjustment.
+Only nodal status (`pN`) and estrogen receptor status (`ER`) are selected by univariable screening. **PMP22, the variable of primary interest, is excluded.** This illustrates masking: PMP22 is positively correlated with ER, which is associated with better disease-free survival. PMP22’s association with poorer disease-free survival becomes apparent only after adjustment for the other prognostic factors.
+
 
 ## Multivariable model based on univariably selected variables
 
@@ -381,7 +382,7 @@ summary(fit_uni_full)
 
 ```
 
-Based on this approach, PMP22 would not be considered prognostically relevant.
+Because PMP22 was excluded at screening, this approach provides no estimate of its association with disease-free survival after adjustment for the other variables. Exclusion is the demonstrated consequence. It does not establish a lack of prognostic relevance.
 
 A tabular presentation in a publication could have the following form. (In practice, the sample sizes and number of events used in the different models are typically not shown.)
 
@@ -430,7 +431,8 @@ kable(uni_multi_tab, row.names = FALSE,
 
 ::: {.callout-tip collapse="true" title="Additional information: interpretation after selection"}
 
-Estimates from a model derived via variable selection are typically reported as if the selected variables had been pre-specified. However, standard errors, confidence intervals, and p-values do not account for the selection process and are therefore biased, i.e., typically they are too optimistic. In practice, this limitation is often not acknowledged and the application of univariable screening is sometimes not reported.
+Estimates from a model derived via variable selection are typically reported as if the selected variables had been pre-specified. However, the usual standard errors, confidence intervals and p-values do not account for the selection process and are therefore biased, i.e., typically they are too optimistic. Confidence intervals may consequently have lower than nominal coverage, and p-values can be misleading. Selection can also distort coefficient estimates. In practice, this limitation is often not acknowledged and the application of univariable screening is sometimes not reported.
+
 :::
 
 ------------------------------------------------------------------------
@@ -476,14 +478,17 @@ kable(final_out,
 
 <br>
 
-**The two analytical strategies lead to different conclusions. A pre-specified multivariable model identifies PMP22 as prognostically relevant, whereas univariable screening excludes it.**
+**The two analytical strategies lead to different conclusions. Univariable screening excludes PMP22 before its adjusted association can be assessed. Retaining PMP22 in the prespecified multivariable model shows an association with disease-free survival that was not apparent in the univariable analysis.**
 
-This discrepancy arises because univariable screening ignores joint effects and dependencies between predictors.
+This discrepancy illustrates how correlations among variables can mask associations when each variable is considered separately.
 
 ::: callout-important
 ## Key message
 
-Univariable selection can lead to exclusion of clinically relevant variables and biased inference. Pre-specification of multivariable models, guided by subject-matter knowledge, avoids these issues and yields more interpretable results.
+In general, univariable selection can exclude relevant variables and distort the resulting estimates and inference. Pre-specification of multivariable models, guided by subject-matter knowledge, avoids these issues and yields more interpretable results.
+
+In a prognostic factor study, the variable of main interest should always be retained in the multivariable model, irrespective of its statistical significance. Candidate adjustment variables should be identified using subject-matter knowledge and prior evidence. Where selection among these other candidates is appropriate, a multivariable procedure should be used to assess them jointly.
+
 :::
 
 ------------------------------------------------------------------------

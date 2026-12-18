@@ -58,7 +58,7 @@ Green boxes contain additional explanations, which may include suggestions for f
 
 | | |
 |---|---|
-| **1** | [**Identifying biomarkers for cancer prognosis**](web_extra_w1_study1.html) <br> The aim was to investigate the prognostic relevance of PMP22 gene expression while accounting for established clinical predictors. The modelling objective was prediction. The example is based on the study of @tong2010gene. |
+| **1** | [**PMP22 as a prognostic factor in breast cancer**](web_extra_w1_study1.html) <br> The aim was to investigate the prognostic relevance of PMP22 gene expression while accounting for established clinical predictors. The modelling objective was prediction. The example is based on the study of @tong2010gene. |
 | **2** | [**A descriptive model for schoolchildren's lung health**](web_extra_w1_study2.html) <br> The aim was to identify variables most strongly associated with forced vital capacity in schoolchildren in a multivariable context, without necessarily implying that the observed associations are causal. The modelling objective was description. The example is based on @buchholz2008properties. |
 
 <br>
